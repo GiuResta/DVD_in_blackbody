@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Squared Blackbody DVD Cavity</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    screens: {
+                        'desktop': '960px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            background-color: #070b14;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(249, 115, 22, 0.08), transparent 42%);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Touch-friendly range sliders with 24px thumbs */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 9999px;
+            background: rgba(51, 65, 85, 0.9);
+            outline: none;
+            cursor: pointer;
+            touch-action: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+            transition: transform 0.12s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.16);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 3px solid #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+        }
+
+        button, label.touch-target {
+            touch-action: manipulation;
+        }
+
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        @keyframes cornerToast {
+            0% { opacity: 0; transform: translate(-50%, -40%) scale(0.88); }
+            15% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+        }
+        .corner-toast-active {
+            animation: cornerToast 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- Compact Sticky Header -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-amber-400 to-sky-400 flex items-center justify-center shadow-lg shadow-fuchsia-500/20 shrink-0">
+                    <span class="text-[9px] font-black tracking-tighter text-slate-950 leading-none">DVD</span>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-lg font-bold tracking-tight text-slate-100 leading-tight">Squared Blackbody DVD Cavity</h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">DVD Logo Photons • Planck's Law • Corner Resonances</p>
+                </div>
+            </div>
+
+            <!-- Live Compact Readout Badges -->
+            <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono">
+                <div class="px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 flex items-center gap-1">
+                    <span class="text-slate-400">T:</span>
+                    <span id="badge-temp" class="text-amber-300 font-semibold">5778K</span>
+                </div>
+                <div class="px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 flex items-center gap-1">
+                    <span class="text-slate-400">λmax:</span>
+                    <span id="badge-peak" class="text-sky-300 font-semibold">502nm</span>
+                </div>
+                <div class="px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 hidden sm:flex items-center gap-1">
+                    <span class="text-slate-400">Bounces:</span>
+                    <span id="badge-bounces" class="text-emerald-400 font-semibold">0</span>
+                </div>
+                <div class="px-2 py-1 rounded-lg bg-slate-900/90 border border-amber-500/40 hidden sm:flex items-center gap-1">
+                    <span class="text-amber-300">Corners:</span>
+                    <span id="badge-corners" class="text-amber-200 font-bold">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout: Vertical Stack (<960px), Side-by-Side (>=960px) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 grid grid-cols-1 desktop:grid-cols-12 gap-4">
+
+        <!-- Left / Top Column: Squared Cavity Canvas + Planck Curve -->
+        <div class="desktop:col-span-8 flex flex-col gap-4">
+
+            <!-- Squared Cavity Chamber Card -->
+            <section class="glass-panel rounded-2xl p-2.5 sm:p-4 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex items-center gap-2">
+                        <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">Squared Cavity Chamber</h2>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-[10px] sm:text-xs text-slate-400 font-mono">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-violet-500"></span>UV</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-gradient-to-r from-blue-500 via-green-400 to-red-500"></span>Vis</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-800 border border-dashed border-rose-400"></span>IR</span>
+                    </div>
+                </div>
+
+                <!-- Fluid Responsive HiDPI Square Cavity Container -->
+                <div id="cavity-container" class="relative w-full aspect-square max-w-[560px] mx-auto rounded-xl overflow-hidden bg-slate-950 border border-slate-800/90 shadow-inner">
+                    <canvas id="cavityCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+                    <!-- Celebratory Perfect Corner Hit Toast -->
+                    <div id="corner-toast" class="pointer-events-none absolute top-1/2 left-1/2 opacity-0 z-20 text-center">
+                        <div class="px-4 py-2 rounded-2xl bg-slate-950/90 border border-amber-400/80 shadow-[0_0_28px_rgba(251,191,36,0.45)] backdrop-blur-md">
+                            <div class="text-xs sm:text-sm font-black tracking-wider text-amber-300 uppercase">Perfect Corner Hit!</div>
+                            <div class="text-[10px] font-mono text-amber-100/90">Resonant Mode • Double-Wall Absorption</div>
+                        </div>
+                    </div>
+
+                    <!-- Tap Hint Overlay -->
+                    <div class="absolute bottom-2.5 left-2.5 pointer-events-none bg-slate-950/75 backdrop-blur-sm border border-slate-800 rounded-lg px-2 py-1 text-[10px] sm:text-[11px] text-slate-300">
+                        Tap cavity to spawn DVD photon
+                    </div>
+                </div>
+
+                <!-- Live Stats Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono">
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Wall Bounces</div>
+                        <div id="stat-bounces" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-amber-500/30 p-2">
+                        <div class="text-[10px] uppercase tracking-wider text-amber-300/90">Corner Hits</div>
+                        <div id="stat-corners" class="text-sm sm:text-base font-bold text-amber-300">0</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Active DVDs</div>
+                        <div id="stat-active" class="text-sm sm:text-base font-bold text-sky-300">0</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Dominant λ</div>
+                        <div id="stat-dominant" class="text-sm sm:text-base font-bold text-fuchsia-300">—</div>
+                    </div>
+                </div>
+
+                <!-- Touch-Friendly Action Buttons (min 44px height) -->
+                <div class="grid grid-cols-3 gap-2 pt-0.5">
+                    <button id="btn-spawn" class="min-h-[44px] px-2 sm:px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        Spawn DVD
+                    </button>
+                    <button id="btn-pause" class="min-h-[44px] px-2 sm:px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center justify-center">
+                        <span id="pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="min-h-[44px] px-2 sm:px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center justify-center">
+                        Reset
+                    </button>
+                </div>
+            </section>
+
+            <!-- Planck Spectral Radiance Curve Card -->
+            <section class="glass-panel rounded-2xl p-2.5 sm:p-4 flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div>
+                        <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">Planck's Law B(λ, T)</h2>
+                        <p class="text-[11px] text-slate-400">Hover, tap or drag graph to probe wavelength λ &amp; radiance</p>
+                    </div>
+                    <!-- Y-Axis Scale Toggle -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button id="btn-toggle-solar" class="px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/60 text-[10px] sm:text-[11px] font-mono font-semibold hover:bg-amber-400/30 transition">
+                            ● Solar AM0
+                        </button>
+                        <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-700/70 text-[10px] sm:text-[11px] font-mono">
+                            <button id="btn-scale-norm" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition">Normalized</button>
+                            <button id="btn-scale-rel" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition">Absolute</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="planck-container" class="relative w-full h-[215px] sm:h-[250px] rounded-xl overflow-hidden bg-slate-950 border border-slate-800/90 touch-none cursor-crosshair">
+                    <canvas id="planckCanvas" class="block w-full h-full"></canvas>
+                    <!-- Peak Intensity Ratio Pill -->
+                    <div class="pointer-events-none absolute top-2 right-2 bg-slate-950/80 backdrop-blur-sm border border-slate-700/70 rounded-lg px-2 py-0.5 text-[10px] font-mono text-amber-300">
+                        Peak vs 6000K: <span id="planck-peak-ratio" class="font-bold">0.83×</span>
+                    </div>
+                </div>
+
+                <!-- Live Numeric Readout Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono">
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2 py-1.5">
+                        <div class="text-[9px] uppercase tracking-wider text-slate-400">Temp (T)</div>
+                        <div id="planck-readout-temp" class="text-xs sm:text-sm font-bold text-amber-300">5778 K</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2 py-1.5">
+                        <div class="text-[9px] uppercase tracking-wider text-slate-400">Wien λmax</div>
+                        <div id="planck-readout-peak" class="text-xs sm:text-sm font-bold text-sky-300">502 nm</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2 py-1.5">
+                        <div class="text-[9px] uppercase tracking-wider text-slate-400">Probe λ</div>
+                        <div id="planck-readout-probe-nm" class="text-xs sm:text-sm font-bold text-emerald-300">550 nm</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2 py-1.5">
+                        <div class="text-[9px] uppercase tracking-wider text-slate-400">B(λ, T)</div>
+                        <div id="planck-readout-val" class="text-[11px] sm:text-xs font-bold text-fuchsia-300">—</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interactive Sensitivity Analysis Card -->
+            <section class="glass-panel rounded-2xl p-2.5 sm:p-4 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div>
+                        <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">Sensitivity Analysis</h2>
+                        <p class="text-[11px] text-slate-400">Live comparison varying T, wavelength (λ) &amp; frequency (ν)</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono bg-slate-900/90 border border-slate-700/70 rounded-lg px-2 py-1">
+                        <span class="text-slate-400">ν:</span>
+                        <span id="sens-freq" class="text-sky-300 font-semibold">545.1 THz</span>
+                        <span class="text-slate-600">|</span>
+                        <span class="text-slate-400">E:</span>
+                        <span id="sens-energy" class="text-amber-300 font-semibold">2.25 eV</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Sensitivity Table -->
+                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/70">
+                    <table class="w-full text-left border-collapse font-mono text-[11px] sm:text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-900/70">
+                                <th class="py-2 px-2.5">Regime / T</th>
+                                <th class="py-2 px-2 text-right">λmax</th>
+                                <th class="py-2 px-2 text-right">B(λ, T)</th>
+                                <th class="py-2 px-2 text-right">% Peak</th>
+                                <th class="py-2 px-2.5 text-right">Total P ∝ T⁴</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sens-table-body" class="divide-y divide-slate-800/70 text-slate-200">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Quick Wavelength Sensitivity Chips -->
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-mono">
+                    <span class="text-slate-400 mr-1">Test λ:</span>
+                    <button class="sens-wl-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-violet-500/40 text-violet-300 transition" data-wl="250">250nm (UV)</button>
+                    <button class="sens-wl-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 transition" data-wl="500">500nm (Vis)</button>
+                    <button class="sens-wl-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-300 transition" data-wl="550">550nm (Vis)</button>
+                    <button class="sens-wl-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-rose-500/40 text-rose-300 transition" data-wl="1000">1000nm (IR)</button>
+                    <button class="sens-wl-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-rose-700/50 text-rose-400 transition" data-wl="2000">2000nm (IR)</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right / Bottom Column: Interactive Controls -->
+        <aside class="desktop:col-span-4 flex flex-col gap-4">
+
+            <!-- Thermal State Panel -->
+            <section class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">Cavity Temperature</h2>
+                    <span id="temp-color-swatch" class="w-5 h-5 rounded-full border border-white/30 shadow-inner"></span>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-baseline">
+                        <label for="slider-temp" class="text-xs font-medium text-slate-300">Temperature (T)</label>
+                        <span id="readout-temp" class="text-base font-mono font-bold text-amber-300">5778 K</span>
+                    </div>
+                    <input type="range" id="slider-temp" min="1000" max="12000" step="10" value="5778">
+                    <div class="flex justify-between text-[10px] font-mono text-slate-500">
+                        <span>1,000 K</span>
+                        <span>6,000 K</span>
+                        <span>12,000 K</span>
+                    </div>
+                </div>
+
+                <!-- Presets (min 44px height) -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button class="preset-btn min-h-[44px] py-1.5 px-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-[11px] font-medium text-orange-300 transition leading-tight" data-temp="2800">
+                        Filament<br><span class="font-mono text-[10px] text-slate-400">2800K</span>
+                    </button>
+                    <button class="preset-btn min-h-[44px] py-1.5 px-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-amber-500/50 text-[11px] font-medium text-amber-200 transition leading-tight" data-temp="5778">
+                        Sun<br><span class="font-mono text-[10px] text-slate-400">5778K</span>
+                    </button>
+                    <button class="preset-btn min-h-[44px] py-1.5 px-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-[11px] font-medium text-sky-300 transition leading-tight" data-temp="10000">
+                        Hot Star<br><span class="font-mono text-[10px] text-slate-400">10000K</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- DVD Photon Controls -->
+            <section class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3.5">
+                <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">DVD Photon Parameters</h2>
+
+                <!-- Probe / Incoming Wavelength Slider -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-baseline">
+                        <label for="slider-probe" class="text-xs font-medium text-slate-300">Probe Wavelength (λ)</label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="probe-color-dot" class="w-3 h-3 rounded-full border border-white/40"></span>
+                            <span id="readout-probe" class="text-sm font-mono font-bold text-slate-100">550 nm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-probe" min="100" max="2500" step="5" value="550">
+                    <div class="flex justify-between text-[10px] font-mono text-slate-500">
+                        <span>100nm (UV)</span>
+                        <span>550nm</span>
+                        <span>2500nm (IR)</span>
+                    </div>
+                </div>
+
+                <!-- Wall Absorption / Color-Shift Probability -->
+                <div class="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
+                    <div class="flex justify-between items-baseline">
+                        <label for="slider-abs" class="text-xs font-medium text-slate-300">Absorption / Color-Shift Prob.</label>
+                        <span id="readout-abs" class="text-sm font-mono font-bold text-rose-300">100%</span>
+                    </div>
+                    <input type="range" id="slider-abs" min="0" max="100" step="5" value="100">
+                    <p class="text-[10px] text-slate-400">Lowering this allows elastic bounces without a color shift.</p>
+                </div>
+
+                <!-- Target DVD Count -->
+                <div class="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
+                    <div class="flex justify-between items-baseline">
+                        <label for="slider-count" class="text-xs font-medium text-slate-300">Target DVD Count</label>
+                        <span id="readout-count" class="text-sm font-mono font-bold text-sky-300">3</span>
+                    </div>
+                    <input type="range" id="slider-count" min="1" max="15" step="1" value="3">
+                </div>
+
+                <!-- Speed Slider -->
+                <div class="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
+                    <div class="flex justify-between items-baseline">
+                        <label for="slider-speed" class="text-xs font-medium text-slate-300">Photon Speed</label>
+                        <span id="readout-speed" class="text-sm font-mono font-bold text-emerald-300">1.0×</span>
+                    </div>
+                    <input type="range" id="slider-speed" min="0.4" max="2.5" step="0.1" value="1.0">
+                </div>
+            </section>
+
+            <!-- Collapsible Visual Layers -->
+            <details id="layers-details" open class="glass-panel rounded-2xl p-3.5 sm:p-4">
+                <summary class="flex items-center justify-between cursor-pointer select-none min-h-[32px]">
+                    <h2 class="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wide">Visual Layers</h2>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+
+                <div class="flex flex-col gap-1 pt-2.5 mt-2 border-t border-slate-800/80">
+                    <label class="flex items-center justify-between cursor-pointer min-h-[40px] touch-target">
+                        <span class="text-xs text-slate-300">Show Wave Trail</span>
+                        <input type="checkbox" id="toggle-trail" checked class="w-5 h-5 rounded accent-sky-400 bg-slate-800 border-slate-600">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer min-h-[40px] touch-target">
+                        <span class="text-xs text-slate-300">Show Wavelength (nm) Label</span>
+                        <input type="checkbox" id="toggle-label" checked class="w-5 h-5 rounded accent-emerald-400 bg-slate-800 border-slate-600">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer min-h-[40px] touch-target">
+                        <span class="text-xs text-slate-300">Corner Hit Flash &amp; Sparks</span>
+                        <input type="checkbox" id="toggle-flash" checked class="w-5 h-5 rounded accent-amber-400 bg-slate-800 border-slate-600">
+                    </label>
+                </div>
+            </details>
+        </aside>
+    </main>
+
+    <!-- Physics & Animation Engine -->
+    <script>
+        // ============================================================
+        // 1. PHYSICAL CONSTANTS & SPECTRAL FUNCTIONS
+        // ============================================================
+        const CONSTANTS = {
+            h: 6.62607015e-34,      // Planck constant (J·s)
+            c: 2.99792458e8,        // Speed of light (m/s)
+            kB: 1.380649e-23,       // Boltzmann constant (J/K)
+            b: 2.897771955e-3       // Wien's displacement constant (m·K)
+        };
+
+        function wienPeakNm(T) {
+            return (CONSTANTS.b / T) * 1e9;
+        }
+
+        function planckRadiance(wavelengthNm, T) {
+            const lambda = wavelengthNm * 1e-9;
+            const c1 = 2 * CONSTANTS.h * CONSTANTS.c * CONSTANTS.c;
+            const c2 = (CONSTANTS.h * CONSTANTS.c) / (lambda * CONSTANTS.kB * T);
+            if (c2 > 700) return 0;
+            return c1 / (Math.pow(lambda, 5) * (Math.exp(c2) - 1));
+        }
+
+        function wavelengthToColor(nm) {
+            let r = 0, g = 0, b = 0;
+            let band = 'VISIBLE';
+
+            if (nm < 380) {
+                band = 'UV';
+                const f = Math.max(0.55, Math.min(1, (nm - 120) / 260));
+                r = 155 * f;
+                g = 75 * f;
+                b = 255;
+            } else if (nm < 440) {
+                r = (440 - nm) / (440 - 380) * 255; g = 0; b = 255;
+            } else if (nm < 490) {
+                r = 0; g = (nm - 440) / (490 - 440) * 255; b = 255;
+            } else if (nm < 510) {
+                r = 0; g = 255; b = (510 - nm) / (510 - 490) * 255;
+            } else if (nm < 580) {
+                r = (nm - 510) / (580 - 510) * 255; g = 255; b = 0;
+            } else if (nm < 645) {
+                r = 255; g = (645 - nm) / (645 - 580) * 255; b = 0;
+            } else if (nm <= 750) {
+                r = 255; g = 0; b = 0;
+            } else {
+                band = 'IR';
+                const fade = Math.max(0.42, 1 - (nm - 750) / 2100);
+                r = 225 * fade;
+                g = 32 * fade;
+                b = 58 * fade;
+            }
+
+            let intensity = 1;
+            if (nm >= 380 && nm < 420) intensity = 0.65 + 0.35 * (nm - 380) / 40;
+            else if (nm > 700 && nm <= 750) intensity = 0.65 + 0.35 * (750 - nm) / 50;
+
+            const ri = Math.round(r * intensity);
+            const gi = Math.round(g * intensity);
+            const bi = Math.round(b * intensity);
+
+            return {
+                r: ri, g: gi, b: bi,
+                hex: `rgb(${ri}, ${gi}, ${bi})`,
+                rgba: (a) => `rgba(${ri}, ${gi}, ${bi}, ${a})`,
+                band
+            };
+        }
+
+        function temperatureToRGB(kelvin) {
+            const temp = kelvin / 100;
+            let r, g, b;
+
+            if (temp <= 66) r = 255;
+            else r = Math.max(0, Math.min(255, 329.698727446 * Math.pow(temp - 60, -0.1332047592)));
+
+            if (temp <= 66) g = Math.max(0, Math.min(255, 99.4708025861 * Math.log(temp) - 161.1195681661));
+            else g = Math.max(0, Math.min(255, 288.1221695283 * Math.pow(temp - 60, -0.0755148492)));
+
+            if (temp >= 66) b = 255;
+            else if (temp <= 19) b = 0;
+            else b = Math.max(0, Math.min(255, 138.5177312231 * Math.log(temp - 10) - 305.0447927307));
+
+            const br = kelvin < 2200 ? Math.max(0.32, (kelvin - 600) / 1600) : 1;
+            const ri = Math.round(r * br);
+            const gi = Math.round(g * br);
+            const bi = Math.round(b * br);
+            return {
+                r: ri, g: gi, b: bi,
+                css: (a = 1) => `rgba(${ri}, ${gi}, ${bi}, ${a})`
+            };
+        }
+
+        function samplePlanckWavelength(T) {
+            const minNm = 100;
+            const maxNm = 2500;
+            const peakNm = Math.max(minNm, Math.min(maxNm, wienPeakNm(T)));
+            const maxB = planckRadiance(peakNm, T);
+            if (maxB <= 0) return 1800;
+
+            for (let i = 0; i < 64; i++) {
+                const candidate = minNm + Math.random() * (maxNm - minNm);
+                if (Math.random() * maxB <= planckRadiance(candidate, T)) {
+                    return Math.round(candidate);
+                }
+            }
+            return Math.round(peakNm);
+        }
+
+        // ============================================================
+        // 2. SIMULATION STATE & CANVAS SETUP
+        // ============================================================
+        const state = {
+            temperature: 5778,
+            probeWavelength: 550,
+            planckScaleMode: 'normalized', // 'normalized' | 'absolute'
+            showSolarAM0: true,
+            absorptionProb: 1.0,
+            targetCount: 3,
+            speedMult: 1.0,
+            paused: false,
+            showTrail: true,
+            showLabel: true,
+            showCornerFlash: true,
+            wallBounces: 0,
+            cornerHits: 0,
+            dominantWavelength: null,
+            histogram: new Array(48).fill(0)
+        };
+
+        /**
+         * Embedded ASTM E490 AM0 reference solar spectral irradiance table
+         * (nm -> W·m⁻²·nm⁻¹ at 1 AU, top of atmosphere, no Earth atmosphere).
+         * Integrated total solar constant ≈ 1366.1 W·m⁻².
+         */
+        const ASTM_E490_AM0_TABLE = [
+            [100, 0.0001], [150, 0.0005], [200, 0.011], [220, 0.058], [240, 0.064],
+            [260, 0.130], [280, 0.222], [300, 0.514], [320, 0.830], [340, 1.074],
+            [360, 1.068], [380, 1.120], [393.4, 0.620], [396.8, 0.710], [400, 1.429],
+            [410.2, 1.320], [420, 1.747], [430.8, 1.150], [440, 1.810], [450, 2.006],
+            [460, 2.066], [470, 2.033], [480, 2.074], [486.1, 1.450], [490, 1.950],
+            [500, 1.942], [510, 1.882], [517.3, 1.380], [520, 1.833], [540, 1.783],
+            [560, 1.695], [580, 1.715], [589.0, 1.290], [600, 1.666], [620, 1.602],
+            [640, 1.544], [656.3, 1.060], [660, 1.486], [680, 1.427], [700, 1.369],
+            [750, 1.235], [800, 1.109], [849.8, 0.840], [854.2, 0.760], [866.2, 0.810],
+            [900, 0.891], [950, 0.808], [1000, 0.748], [1083.0, 0.560], [1100, 0.618],
+            [1200, 0.485], [1300, 0.405], [1400, 0.337], [1500, 0.288], [1600, 0.245],
+            [1700, 0.202], [1800, 0.159], [1900, 0.126], [2000, 0.103], [2100, 0.085],
+            [2200, 0.071], [2300, 0.060], [2400, 0.051], [2500, 0.044]
+        ];
+
+        const AM0_PEAK_WM2_NM = 2.074;
+
+        function solarAM0Radiance(wavelengthNm) {
+            // Linear interpolation over the embedded ASTM E490 AM0 table
+            const tbl = ASTM_E490_AM0_TABLE;
+            if (wavelengthNm <= tbl[0][0]) return tbl[0][1];
+            if (wavelengthNm >= tbl[tbl.length - 1][0]) return tbl[tbl.length - 1][1];
+            for (let i = 0; i < tbl.length - 1; i++) {
+                const [x0, y0] = tbl[i];
+                const [x1, y1] = tbl[i + 1];
+                if (wavelengthNm >= x0 && wavelengthNm <= x1) {
+                    const t = (wavelengthNm - x0) / (x1 - x0);
+                    return y0 + t * (y1 - y0);
+                }
+            }
+            return 0;
+        }
+
+        const cavityCanvas = document.getElementById('cavityCanvas');
+        const cCtx = cavityCanvas.getContext('2d');
+        const planckCanvas = document.getElementById('planckCanvas');
+        const pCtx = planckCanvas.getContext('2d');
+
+        const dvdPhotons = [];
+        const ripples = [];
+        const sparks = [];
+        let lastTime = performance.now();
+
+        let cavityGeom = {
+            w: 400, h: 400, wall: 16, innerSize: 368
+        };
+
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            const cRect = cavityCanvas.parentElement.getBoundingClientRect();
+            cavityCanvas.width = Math.max(1, Math.floor(cRect.width * dpr));
+            cavityCanvas.height = Math.max(1, Math.floor(cRect.height * dpr));
+            cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const size = Math.min(cRect.width, cRect.height);
+            cavityGeom.w = size;
+            cavityGeom.h = size;
+            cavityGeom.wall = Math.max(12, Math.round(size * 0.04));
+            cavityGeom.innerSize = size - cavityGeom.wall * 2;
+
+            const pRect = planckCanvas.parentElement.getBoundingClientRect();
+            planckCanvas.width = Math.max(1, Math.floor(pRect.width * dpr));
+            planckCanvas.height = Math.max(1, Math.floor(pRect.height * dpr));
+            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+
+        function getPlanckPlotMetrics() {
+            const rect = planckCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            const pad = { top: 22, right: 16, bottom: 28, left: 38 };
+            return {
+                w, h, pad,
+                plotW: Math.max(1, w - pad.left - pad.right),
+                plotH: Math.max(1, h - pad.top - pad.bottom),
+                minNm: 100,
+                maxNm: 2500
+            };
+        }
+
+        // ============================================================
+        // 3. DVD PHOTON LOGIC
+        // ============================================================
+        function nextBounceWavelength(prevNm) {
+            const prevCol = wavelengthToColor(prevNm);
+            for (let i = 0; i < 16; i++) {
+                const candidate = samplePlanckWavelength(state.temperature);
+                const candCol = wavelengthToColor(candidate);
+                const dist = Math.hypot(
+                    candCol.r - prevCol.r,
+                    candCol.g - prevCol.g,
+                    candCol.b - prevCol.b
+                );
+                if (dist > 65) return candidate;
+            }
+            const fallbacks = [260, 440, 520, 590, 660, 1100];
+            return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+        }
+
+        function spawnDVDPhoton(tapX = null, tapY = null) {
+            const { wall, innerSize } = cavityGeom;
+            const logoW = Math.max(46, Math.min(68, innerSize * 0.145));
+            const logoH = logoW * 0.56;
+            const minX = wall + logoW / 2;
+            const maxX = wall + innerSize - logoW / 2;
+            const minY = wall + logoH / 2;
+            const maxY = wall + innerSize - logoH / 2;
+
+            const x = tapX !== null ? Math.max(minX, Math.min(maxX, tapX)) : minX + Math.random() * Math.max(1, maxX - minX);
+            const y = tapY !== null ? Math.max(minY, Math.min(maxY, tapY)) : minY + Math.random() * Math.max(1, maxY - minY);
+            const angle = (Math.floor(Math.random() * 4) * 90 + 30 + Math.random() * 30) * (Math.PI / 180);
+            const baseSpeed = Math.max(115, innerSize * 0.34);
+            const wl = samplePlanckWavelength(state.temperature);
+
+            dvdPhotons.push({
+                x, y,
+                vx: Math.cos(angle) * baseSpeed,
+                vy: Math.sin(angle) * baseSpeed,
+                w: logoW,
+                h: logoH,
+                wavelength: wl,
+                color: wavelengthToColor(wl),
+                phase: Math.random() * Math.PI * 2,
+                history: []
+            });
+            updateUIReadouts();
+        }
+
+        function setDVDCount(target) {
+            state.targetCount = target;
+            document.getElementById('slider-count').value = target;
+            while (dvdPhotons.length < target) spawnDVDPhoton();
+            while (dvdPhotons.length > target) dvdPhotons.pop();
+            updateUIReadouts();
+        }
+
+        function triggerCornerCelebration(x, y, colorObj) {
+            state.cornerHits++;
+            const toast = document.getElementById('corner-toast');
+            toast.classList.remove('corner-toast-active');
+            void toast.offsetWidth;
+            toast.classList.add('corner-toast-active');
+
+            if (!state.showCornerFlash) return;
+            for (let i = 0; i < 18; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 50 + Math.random() * 140;
+                sparks.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp,
+                    life: 1,
+                    color: i % 2 === 0 ? '#fbbf24' : colorObj.hex
+                });
+            }
+        }
+
+        function recordBounce(wl, x, y, colorObj) {
+            state.wallBounces++;
+            state.dominantWavelength = wl;
+            const bin = Math.floor((wl - 100) / 50);
+            if (bin >= 0 && bin < state.histogram.length) state.histogram[bin]++;
+            ripples.push({ x, y, r: 4, alpha: 0.9, color: colorObj });
+        }
+
+        // ============================================================
+        // 4. SIMULATION UPDATE
+        // ============================================================
+        function updateSimulation(dt) {
+            if (state.paused) return;
+            const { wall, innerSize } = cavityGeom;
+            const left = wall, right = wall + innerSize;
+            const top = wall, bottom = wall + innerSize;
+
+            for (const p of dvdPhotons) {
+                p.history.push({ x: p.x, y: p.y });
+                if (p.history.length > 26) p.history.shift();
+
+                p.x += p.vx * dt * state.speedMult;
+                p.y += p.vy * dt * state.speedMult;
+                p.phase += dt * (4400 / Math.max(150, p.wavelength)) * 10;
+
+                let hitX = false, hitY = false;
+                if (p.x - p.w / 2 <= left) { p.x = left + p.w / 2; p.vx = Math.abs(p.vx); hitX = true; }
+                else if (p.x + p.w / 2 >= right) { p.x = right - p.w / 2; p.vx = -Math.abs(p.vx); hitX = true; }
+
+                if (p.y - p.h / 2 <= top) { p.y = top + p.h / 2; p.vy = Math.abs(p.vy); hitY = true; }
+                else if (p.y + p.h / 2 >= bottom) { p.y = bottom - p.h / 2; p.vy = -Math.abs(p.vy); hitY = true; }
+
+                if (hitX || hitY) {
+                    if (Math.random() <= state.absorptionProb) {
+                        p.wavelength = nextBounceWavelength(p.wavelength);
+                        p.color = wavelengthToColor(p.wavelength);
+                    }
+                    recordBounce(p.wavelength, p.x, p.y, p.color);
+                    if (hitX && hitY) {
+                        triggerCornerCelebration(p.x, p.y, p.color);
+                    }
+                }
+            }
+
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].r += 65 * dt;
+                ripples[i].alpha -= 2.2 * dt;
+                if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+            }
+
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const s = sparks[i];
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.life -= 1.6 * dt;
+                if (s.life <= 0) sparks.splice(i, 1);
+            }
+        }
+
+        // ============================================================
+        // 5. RENDERING: SQUARED CAVITY & DVD LOGOS
+        // ============================================================
+        function drawDVDLogo(ctx, p) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.fillStyle = p.color.hex;
+            ctx.shadowColor = p.color.hex;
+            ctx.shadowBlur = p.color.band === 'UV' ? 16 : 11;
+
+            // Classic DVD text
+            const fontSize = Math.max(12, p.h * 0.56);
+            ctx.font = `italic 900 ${fontSize}px Inter, Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('DVD', 0, -p.h * 0.14);
+
+            // Disc ellipse underneath
+            ctx.beginPath();
+            ctx.ellipse(0, p.h * 0.28, p.w * 0.42, p.h * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#070b14';
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.ellipse(0, p.h * 0.28, p.w * 0.11, p.h * 0.04, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (state.showLabel) {
+                ctx.font = 'bold 9.5px JetBrains Mono, monospace';
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+                ctx.fillText(`${p.wavelength}nm`, 0, p.h * 0.62);
+            }
+            ctx.restore();
+        }
+
+        function renderCavity() {
+            const { w, h, wall, innerSize } = cavityGeom;
+            const bb = temperatureToRGB(state.temperature);
+            cCtx.clearRect(0, 0, w, h);
+
+            // Outer insulated wall frame
+            cCtx.fillStyle = '#1e293b';
+            cCtx.fillRect(0, 0, w, h);
+
+            // Inner glowing blackbody chamber
+            const grad = cCtx.createRadialGradient(w / 2, h / 2, innerSize * 0.1, w / 2, h / 2, innerSize * 0.72);
+            grad.addColorStop(0, '#070b14');
+            grad.addColorStop(0.75, bb.css(0.14));
+            grad.addColorStop(1, bb.css(0.42));
+            cCtx.fillStyle = grad;
+            cCtx.fillRect(wall, wall, innerSize, innerSize);
+
+            // Glowing inner rim
+            cCtx.save();
+            cCtx.strokeStyle = bb.css(0.95);
+            cCtx.lineWidth = 3;
+            cCtx.shadowColor = bb.css(0.8);
+            cCtx.shadowBlur = 16;
+            cCtx.strokeRect(wall, wall, innerSize, innerSize);
+            cCtx.restore();
+
+            // Ripples
+            for (const r of ripples) {
+                cCtx.save();
+                cCtx.strokeStyle = r.color.rgba(r.alpha);
+                cCtx.lineWidth = 2.2;
+                cCtx.beginPath();
+                cCtx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+                cCtx.stroke();
+                cCtx.restore();
+            }
+
+            // DVD wave trails
+            if (state.showTrail) {
+                for (const p of dvdPhotons) {
+                    if (p.history.length < 2) continue;
+                    const isIR = p.color.band === 'IR';
+                    cCtx.save();
+                    cCtx.strokeStyle = p.color.rgba(isIR ? 0.5 : 0.65);
+                    cCtx.lineWidth = 1.6;
+                    if (isIR) cCtx.setLineDash([3, 3]);
+                    const spatialFreq = 200 / Math.max(150, p.wavelength);
+                    cCtx.beginPath();
+                    for (let i = 0; i < p.history.length; i++) {
+                        const pt = p.history[i];
+                        const next = p.history[Math.min(i + 1, p.history.length - 1)];
+                        const dx = next.x - pt.x, dy = next.y - pt.y;
+                        const len = Math.hypot(dx, dy) || 1;
+                        const nx = -dy / len, ny = dx / len;
+                        const wave = Math.sin(i * spatialFreq * 2.1 - p.phase) * 3.8 * (i / p.history.length);
+                        if (i === 0) cCtx.moveTo(pt.x + nx * wave, pt.y + ny * wave);
+                        else cCtx.lineTo(pt.x + nx * wave, pt.y + ny * wave);
+                    }
+                    cCtx.stroke();
+                    cCtx.restore();
+                }
+            }
+
+            // DVD logos
+            for (const p of dvdPhotons) drawDVDLogo(cCtx, p);
+
+            // Corner hit sparks
+            for (const s of sparks) {
+                cCtx.save();
+                cCtx.globalAlpha = Math.max(0, s.life);
+                cCtx.fillStyle = s.color;
+                cCtx.beginPath();
+                cCtx.arc(s.x, s.y, 2.8, 0, Math.PI * 2);
+                cCtx.fill();
+                cCtx.restore();
+            }
+        }
+
+        // ============================================================
+        // 6. RENDERING: PLANCK CURVE & SOLAR AM0 OVERLAY
+        // ============================================================
+        function renderPlanckCurve() {
+            const { w, h, pad, plotW, plotH, minNm, maxNm } = getPlanckPlotMetrics();
+            const xOf = (nm) => pad.left + ((nm - minNm) / (maxNm - minNm)) * plotW;
+
+            pCtx.clearRect(0, 0, w, h);
+
+            // Visible spectrum shading
+            const visX1 = xOf(380), visX2 = xOf(750);
+            const specGrad = pCtx.createLinearGradient(visX1, 0, visX2, 0);
+            specGrad.addColorStop(0.0, 'rgba(124, 58, 237, 0.2)');
+            specGrad.addColorStop(0.25, 'rgba(59, 130, 246, 0.2)');
+            specGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.2)');
+            specGrad.addColorStop(0.75, 'rgba(234, 179, 8, 0.2)');
+            specGrad.addColorStop(1.0, 'rgba(239, 68, 68, 0.2)');
+            pCtx.fillStyle = specGrad;
+            pCtx.fillRect(visX1, pad.top, visX2 - visX1, plotH);
+
+            // Grid lines
+            pCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            pCtx.lineWidth = 1;
+            pCtx.beginPath();
+            for (let i = 0; i <= 4; i++) {
+                const gy = pad.top + (plotH / 4) * i;
+                pCtx.moveTo(pad.left, gy);
+                pCtx.lineTo(pad.left + plotW, gy);
+            }
+            pCtx.stroke();
+
+            // Axes ticks
+            pCtx.fillStyle = '#94a3b8';
+            pCtx.font = '10px JetBrains Mono, monospace';
+            pCtx.textAlign = 'center';
+            const ticks = w < 380 ? [200, 750, 1500, 2500] : [200, 500, 750, 1000, 1500, 2000, 2500];
+            for (const t of ticks) pCtx.fillText(`${t}`, xOf(t), h - 9);
+
+            // Compute Planck samples
+            const samples = 220;
+            let maxB = 0;
+            const pts = [];
+            for (let i = 0; i <= samples; i++) {
+                const nm = minNm + (i / samples) * (maxNm - minNm);
+                const b = planckRadiance(nm, state.temperature);
+                if (b > maxB) maxB = b;
+                pts.push({ nm, b });
+            }
+
+            // Reference peak at 10,000 K for Absolute scaling so curve height visually grows with T
+            const refPeak10k = planckRadiance(wienPeakNm(10000), 10000);
+            const yScaleMax = state.planckScaleMode === 'normalized'
+                ? Math.max(maxB, 1e-30)
+                : Math.max(maxB, refPeak10k * 1.05);
+
+            const yOf = (bVal) => pad.top + plotH - Math.min(1, bVal / yScaleMax) * (plotH * 0.9);
+            // Real Solar AM0 Spectrum Overlay (ASTM E490 tabulated data, no Earth atmosphere)
+            if (state.showSolarAM0) {
+                const am0Samples = 360;
+                const am0RefPeak = planckRadiance(wienPeakNm(5778), 5778);
+                pCtx.save();
+                pCtx.strokeStyle = 'rgba(251, 191, 36, 0.95)';
+                pCtx.lineWidth = 1.9;
+                pCtx.shadowColor = 'rgba(251, 191, 36, 0.45)';
+                pCtx.shadowBlur = 6;
+                pCtx.beginPath();
+                for (let i = 0; i <= am0Samples; i++) {
+                    const nm = minNm + (i / am0Samples) * (maxNm - minNm);
+                    const bAm0Wm2 = solarAM0Radiance(nm);
+                    const bAm0Scaled = (bAm0Wm2 / AM0_PEAK_WM2_NM) * am0RefPeak;
+                    const px = xOf(nm);
+                    const py = state.planckScaleMode === 'normalized'
+                        ? pad.top + plotH - Math.min(1, bAm0Wm2 / AM0_PEAK_WM2_NM) * (plotH * 0.9)
+                        : yOf(bAm0Scaled);
+                    if (i === 0) pCtx.moveTo(px, py);
+                    else pCtx.lineTo(px, py);
+                }
+                pCtx.stroke();
+                pCtx.restore();
+
+                // Small legend tag inside graph
+                pCtx.save();
+                pCtx.font = 'bold 9.5px JetBrains Mono, monospace';
+                pCtx.textAlign = 'left';
+                pCtx.fillStyle = '#fbbf24';
+                pCtx.fillText('— Solar AM0 (ASTM E490)', pad.left + 8, pad.top + 22);
+                pCtx.fillStyle = '#f8fafc';
+                pCtx.fillText('— Blackbody B(λ,T)', pad.left + 8, pad.top + 34);
+                pCtx.restore();
+            }
+
+            // Theoretical Planck Curve with filled area under curve
+            pCtx.save();
+            pCtx.strokeStyle = '#f8fafc';
+            pCtx.lineWidth = 2.2;
+            pCtx.shadowColor = 'rgba(248, 250, 252, 0.35)';
+            pCtx.shadowBlur = 6;
+            pCtx.beginPath();
+            pts.forEach((pt, idx) => {
+                const px = xOf(pt.nm), py = yOf(pt.b);
+                if (idx === 0) pCtx.moveTo(px, py);
+                else pCtx.lineTo(px, py);
+            });
+            pCtx.stroke();
+            pCtx.restore();
+
+            // Wien peak vertical line
+            const peak = wienPeakNm(state.temperature);
+            if (peak >= minNm && peak <= maxNm) {
+                const px = xOf(peak);
+                pCtx.save();
+                pCtx.strokeStyle = '#38bdf8';
+                pCtx.setLineDash([4, 4]);
+                pCtx.lineWidth = 1.4;
+                pCtx.beginPath();
+                pCtx.moveTo(px, pad.top);
+                pCtx.lineTo(px, pad.top + plotH);
+                pCtx.stroke();
+                pCtx.fillStyle = '#38bdf8';
+                pCtx.font = 'bold 10px JetBrains Mono, monospace';
+                pCtx.textAlign = px > w - 95 ? 'right' : 'left';
+                pCtx.fillText(`λmax ${peak.toFixed(0)}nm`, px + (px > w - 95 ? -5 : 5), pad.top + 11);
+                pCtx.restore();
+            }
+
+            // Interactive probe cursor
+            const probeX = xOf(state.probeWavelength);
+            const probeB = planckRadiance(state.probeWavelength, state.temperature);
+            const probeY = yOf(probeB);
+            const probeCol = wavelengthToColor(state.probeWavelength);
+            pCtx.save();
+            pCtx.strokeStyle = probeCol.rgba(0.85);
+            pCtx.setLineDash([3, 3]);
+            pCtx.lineWidth = 1.3;
+            pCtx.beginPath();
+            pCtx.moveTo(probeX, pad.top);
+            pCtx.lineTo(probeX, pad.top + plotH);
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+            pCtx.fillStyle = probeCol.hex;
+            pCtx.shadowColor = probeCol.hex;
+            pCtx.shadowBlur = 10;
+            pCtx.beginPath();
+            pCtx.arc(probeX, probeY, 4.5, 0, Math.PI * 2);
+            pCtx.fill();
+            pCtx.restore();
+        }
+
+        // ============================================================
+        // 7. UI READOUTS & EVENT LISTENERS
+        // ============================================================
+        function updateUIReadouts() {
+            const T = Math.round(state.temperature);
+            const peak = wienPeakNm(T);
+            const bb = temperatureToRGB(T);
+            const probe = state.probeWavelength;
+            const probeCol = wavelengthToColor(probe);
+            const probeB = planckRadiance(probe, T);
+            const peakB = planckRadiance(peak, T);
+            const ref6kB = planckRadiance(wienPeakNm(6000), 6000);
+
+            document.getElementById('badge-temp').textContent = `${T}K`;
+            document.getElementById('readout-temp').textContent = `${T} K`;
+            document.getElementById('badge-peak').textContent = `${peak.toFixed(0)}nm`;
+            document.getElementById('badge-bounces').textContent = state.wallBounces.toLocaleString();
+            document.getElementById('badge-corners').textContent = state.cornerHits.toLocaleString();
+            document.getElementById('stat-bounces').textContent = state.wallBounces.toLocaleString();
+            document.getElementById('stat-corners').textContent = state.cornerHits.toLocaleString();
+            document.getElementById('stat-active').textContent = dvdPhotons.length;
+            document.getElementById('stat-dominant').textContent = state.dominantWavelength ? `${state.dominantWavelength}nm` : '—';
+            document.getElementById('temp-color-swatch').style.backgroundColor = bb.css(1);
+
+            document.getElementById('planck-readout-temp').textContent = `${T} K`;
+            document.getElementById('planck-readout-peak').textContent = `${peak.toFixed(0)} nm`;
+            document.getElementById('planck-readout-probe-nm').textContent = `${probe} nm`;
+            document.getElementById('planck-readout-val').textContent = state.planckScaleMode === 'normalized'
+                ? `${((probeB / Math.max(peakB, 1e-30)) * 100).toFixed(1)}%`
+                : probeB.toExponential(2);
+            document.getElementById('planck-peak-ratio').textContent = `${(peakB / ref6kB).toFixed(2)}×`;
+
+            document.getElementById('readout-probe').textContent = `${probe} nm`;
+            document.getElementById('slider-probe').value = probe;
+            document.getElementById('probe-color-dot').style.backgroundColor = probeCol.hex;
+            document.getElementById('readout-abs').textContent = `${Math.round(state.absorptionProb * 100)}%`;
+            document.getElementById('readout-count').textContent = state.targetCount;
+            document.getElementById('readout-speed').textContent = `${state.speedMult.toFixed(1)}×`;
+
+            // Sensitivity table
+            const freqTHz = (CONSTANTS.c / (probe * 1e-9)) * 1e-12;
+            const energyEV = (CONSTANTS.h * CONSTANTS.c / (probe * 1e-9)) / 1.602176634e-19;
+            document.getElementById('sens-freq').textContent = `${freqTHz.toFixed(1)} THz`;
+            document.getElementById('sens-energy').textContent = `${energyEV.toFixed(2)} eV`;
+
+            const rows = [
+                { label: 'Filament (2800K)', t: 2800 },
+                { label: 'Sun (5778K)', t: 5778 },
+                { label: 'Hot Star (10000K)', t: 10000 },
+                { label: `Current (${T}K)`, t: T, highlight: true }
+            ];
+            document.getElementById('sens-table-body').innerHTML = rows.map(r => {
+                const lmax = wienPeakNm(r.t);
+                const bVal = planckRadiance(probe, r.t);
+                const bMax = planckRadiance(lmax, r.t);
+                const pct = (bVal / Math.max(bMax, 1e-30)) * 100;
+                const pRatio = Math.pow(r.t / 5778, 4);
+                return `<tr class="${r.highlight ? 'bg-sky-500/10 text-sky-200 font-semibold' : ''}">
+                    <td class="py-1.5 px-2.5">${r.label}</td>
+                    <td class="py-1.5 px-2 text-right">${lmax.toFixed(0)}nm</td>
+                    <td class="py-1.5 px-2 text-right">${bVal.toExponential(1)}</td>
+                    <td class="py-1.5 px-2 text-right">${pct.toFixed(1)}%</td>
+                    <td class="py-1.5 px-2.5 text-right">${pRatio.toFixed(2)}×</td>
+                </tr>`;
+            }).join('');
+        }
+
+        document.getElementById('slider-temp').addEventListener('input', (e) => {
+            state.temperature = Number(e.target.value);
+            updateUIReadouts();
+        });
+        document.getElementById('slider-probe').addEventListener('input', (e) => {
+            state.probeWavelength = Number(e.target.value);
+            updateUIReadouts();
+        });
+
+        const btnScaleNorm = document.getElementById('btn-scale-norm');
+        const btnScaleRel = document.getElementById('btn-scale-rel');
+        function setPlanckScale(mode) {
+            state.planckScaleMode = mode;
+            btnScaleNorm.className = mode === 'normalized'
+                ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition'
+                : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition';
+            btnScaleRel.className = mode === 'absolute'
+                ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition'
+                : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition';
+            updateUIReadouts();
+        }
+        btnScaleNorm.addEventListener('click', () => setPlanckScale('normalized'));
+        btnScaleRel.addEventListener('click', () => setPlanckScale('absolute'));
+
+        // Toggle Solar AM0 Overlay
+        const btnToggleSolar = document.getElementById('btn-toggle-solar');
+        btnToggleSolar.addEventListener('click', () => {
+            state.showSolarAM0 = !state.showSolarAM0;
+            btnToggleSolar.className = state.showSolarAM0
+                ? 'px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/60 text-[10px] sm:text-[11px] font-mono font-semibold hover:bg-amber-400/30 transition'
+                : 'px-2.5 py-1 rounded-xl bg-slate-900/90 text-slate-400 border border-slate-700/70 text-[10px] sm:text-[11px] font-mono font-semibold hover:text-slate-200 transition';
+        });
+
+        // Interactive hover / drag / tap probe on Planck graph
+        let isDraggingPlanck = false;
+        function updateProbeFromPointer(e) {
+            const rect = planckCanvas.getBoundingClientRect();
+            const { pad, plotW, minNm, maxNm } = getPlanckPlotMetrics();
+            const x = e.clientX - rect.left;
+            const frac = Math.max(0, Math.min(1, (x - pad.left) / plotW));
+            state.probeWavelength = Math.round((minNm + frac * (maxNm - minNm)) / 5) * 5;
+            updateUIReadouts();
+        }
+        planckCanvas.addEventListener('pointerdown', (e) => {
+            isDraggingPlanck = true;
+            updateProbeFromPointer(e);
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!isDraggingPlanck) return;
+            updateProbeFromPointer(e);
+        });
+        window.addEventListener('pointerup', () => isDraggingPlanck = false);
+        planckCanvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse' && !isDraggingPlanck) updateProbeFromPointer(e);
+        });
+
+        document.getElementById('slider-abs').addEventListener('input', (e) => {
+            state.absorptionProb = Number(e.target.value) / 100;
+            updateUIReadouts();
+        });
+
+        document.getElementById('slider-count').addEventListener('input', (e) => {
+            setDVDCount(Number(e.target.value));
+        });
+
+        document.getElementById('slider-speed').addEventListener('input', (e) => {
+            state.speedMult = Number(e.target.value);
+            updateUIReadouts();
+        });
+
+        // Presets
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const t = Number(btn.dataset.temp);
+                state.temperature = t;
+                document.getElementById('slider-temp').value = t;
+                state.histogram = state.histogram.map(v => Math.floor(v * 0.35));
+                updateUIReadouts();
+            });
+        });
+
+        // Quick Wavelength Sensitivity Chips
+        document.querySelectorAll('.sens-wl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.probeWavelength = Number(btn.dataset.wl);
+                updateUIReadouts();
+            });
+        });
+
+        // Action buttons
+        document.getElementById('btn-spawn').addEventListener('click', () => {
+            if (dvdPhotons.length < 15) spawnDVDPhoton();
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            state.paused = !state.paused;
+            document.getElementById('pause-label').textContent = state.paused ? 'Play' : 'Pause';
+            const dot = document.getElementById('status-dot');
+            dot.className = state.paused
+                ? 'w-2 h-2 rounded-full bg-amber-400'
+                : 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.wallBounces = 0;
+            state.cornerHits = 0;
+            state.dominantWavelength = null;
+            state.histogram.fill(0);
+            dvdPhotons.length = 0;
+            ripples.length = 0;
+            sparks.length = 0;
+            setDVDCount(3);
+        });
+
+        // Tap / click directly inside the square cavity to spawn a DVD photon there
+        cavityCanvas.addEventListener('pointerdown', (e) => {
+            if (dvdPhotons.length >= 15) return;
+            const rect = cavityCanvas.getBoundingClientRect();
+            const tapX = e.clientX - rect.left;
+            const tapY = e.clientY - rect.top;
+            spawnDVDPhoton(tapX, tapY);
+        });
+
+        // Toggles
+        document.getElementById('toggle-trail').addEventListener('change', (e) => state.showTrail = e.target.checked);
+        document.getElementById('toggle-label').addEventListener('change', (e) => state.showLabel = e.target.checked);
+        document.getElementById('toggle-flash').addEventListener('change', (e) => state.showCornerFlash = e.target.checked);
+
+        // ============================================================
+        // 8. MAIN LOOP
+        // ============================================================
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            updateSimulation(dt);
+            renderCavity();
+            renderPlanckCurve();
+            updateUIReadouts();
+
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function () {
+            resizeCanvases();
+            setDVDCount(3);
+            lastTime = performance.now();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
